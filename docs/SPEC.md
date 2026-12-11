@@ -137,10 +137,13 @@ The notice text, its two source links and the fishing licence link live in the s
   directory `/`. There are no environment variables or keys.
 - **Other hosts:** any host that serves a folder of static files works unchanged, including a
   DigitalOcean static site with no build command.
-- **Live since 2026-12-10:** https://mussel-time.pages.dev, published by direct upload, with no
-  repository connected. To publish a change, copy `index.html`, `styles.css` and `src/` into an empty
-  folder and run `wrangler pages deploy <folder> --project-name mussel-time --branch main` there, so
-  tests and notes are not uploaded.
+- **Live since 2026-12-10:** https://mussels.furman.works and https://mussel-time.pages.dev, published
+  by direct upload, with no repository connected. To publish the last commit, run
+  `node scripts/publish.mjs`. It uploads `index.html` plus the stylesheet and `src/` under a folder
+  named for the commit (`v/<commit>/`), so tests and notes are not uploaded and every version's files
+  have a new address. That matters on the custom domain, which tells browsers to reuse saved copies of
+  stylesheets and scripts for four hours without asking: at a fixed address, a returning visitor got
+  the new page with old files and a broken layout.
 - **Local:** `python3 -m http.server 8765` in the repository root, then open `http://127.0.0.1:8765/`.
   That server sends no caching header, so a browser can keep an old copy of one module beside new
   copies of the others. After editing a file, hard-reload (Cmd+Shift+R). Cloudflare Pages does not
