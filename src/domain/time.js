@@ -61,6 +61,30 @@ export function addDays(isoDate, dayCount) {
   return shifted.toISOString().slice(0, 10);
 }
 
+// A day the later month does not have (the 31st, February 30th) becomes that
+// month's last day instead of spilling into the month after.
+export function addMonths(isoDate, monthCount) {
+  const [year, month, day] = isoDate.split('-').map(Number);
+  const targetMonthIndex = month - 1 + monthCount;
+  const lastDayOfTargetMonth = new Date(Date.UTC(year, targetMonthIndex + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(year, targetMonthIndex, Math.min(day, lastDayOfTargetMonth))).toISOString().slice(0, 10);
+}
+
+export function weekdayOf(isoDate) {
+  return new Date(calendarDateToUtcMs(isoDate)).getUTCDay();
+}
+
+const A_SUNDAY = '2023-01-01';
+
+// Named by the same formatter as every date on the page, Sunday first.
+export const WEEKDAYS = Array.from({ length: 7 }, (unused, dayOffset) => {
+  const dayMs = calendarDateToUtcMs(addDays(A_SUNDAY, dayOffset));
+  return {
+    short: partsOf(dayMs, 'UTC', { weekday: 'short' }).weekday,
+    long: partsOf(dayMs, 'UTC', { weekday: 'long' }).weekday,
+  };
+});
+
 export function formatDate(isoDate) {
   const parts = partsOf(calendarDateToUtcMs(isoDate), 'UTC', {
     weekday: 'short',

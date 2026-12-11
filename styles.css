@@ -211,7 +211,8 @@ a:hover {
   cursor: pointer;
 }
 
-.range-choice span {
+.range-choice span,
+.view-switch__choice {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -226,7 +227,8 @@ a:hover {
   white-space: nowrap;
 }
 
-.range-choice input:checked + span {
+.range-choice input:checked + span,
+.view-switch__choice[aria-pressed="true"] {
   background: var(--shell);
   color: var(--fog);
   box-shadow: inset 0 -5px 0 var(--star);
@@ -568,7 +570,8 @@ button {
   margin-top: 1.5rem;
 }
 
-.month-group__name {
+.month-group__name,
+.calendar__caption {
   padding-bottom: 0.3rem;
   border-bottom: 2px solid var(--shell);
   font-family: var(--font-table);
@@ -693,6 +696,159 @@ button {
   padding: 0.6rem 0;
 }
 
+/* List or calendar */
+
+.view-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
+  max-width: 22rem;
+  margin-bottom: 1.25rem;
+}
+
+/* Calendar */
+
+.calendar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  margin-bottom: 0.75rem;
+  font-family: var(--font-table);
+  font-size: 1rem;
+}
+
+.calendar-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  white-space: nowrap;
+}
+
+.empty-state + .calendar-months {
+  margin-top: 1.25rem;
+}
+
+/* Each month needs seven 44px day buttons side by side: 19.25rem. */
+.calendar-months {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19.25rem), 1fr));
+  gap: 1.5rem 1rem;
+  /* Stretched to its neighbour's height, a five-week month would space its rows wider. */
+  align-items: start;
+}
+
+.calendar {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-family: var(--font-table);
+  font-variant-numeric: tabular-nums;
+}
+
+.calendar__caption {
+  text-align: left;
+}
+
+.calendar__weekday {
+  padding: 0.5rem 0 0.2rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--shell-soft);
+}
+
+.calendar__cell {
+  padding: 2px 0 6px;
+  text-align: center;
+}
+
+/* The 44px box is the tap target; the mark is drawn smaller, on the number,
+   so circles on neighbouring days never touch. */
+.calendar__day {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: min(100%, 2.75rem);
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  vertical-align: middle;
+}
+
+.calendar__day-number {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  font-size: var(--step-1);
+  line-height: 1;
+}
+
+/* Marked days carry the weight, so a plain day does not compete with a circled one. */
+.calendar__day[data-tier] .calendar__day-number {
+  font-weight: 600;
+}
+
+.calendar__cell--outside .calendar__day-number {
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--shell-soft);
+}
+
+.calendar__day-button:focus-visible {
+  outline-offset: 0;
+}
+
+/* Good is a ring and Best a much heavier one, so the two differ in weight as
+   well as wording. */
+.calendar__day[data-tier="good"] .calendar__day-number {
+  border-color: var(--star);
+  background: var(--nacre);
+}
+
+.calendar__day[data-tier="best"] .calendar__day-number {
+  border-width: 5px;
+  border-color: var(--star);
+  background: var(--nacre);
+  font-weight: 700;
+}
+
+/* Closed is a dashed, hatched square: a shape that cannot be read as a circle.
+   The number is left unstruck, since a line through it on the hatching made it hard to read. */
+.calendar__day[data-tier="closed"] .calendar__day-number {
+  border: 2px dashed var(--line);
+  border-radius: 4px;
+  background: repeating-linear-gradient(135deg, var(--nacre) 0 9px, var(--hatch) 9px 11px);
+  color: var(--shell-soft);
+}
+
+/* Hover sticks after a tap on a touch screen, where it would repaint the ring of the day just chosen. */
+@media (hover: hover) {
+  .calendar__day-button:hover .calendar__day-number {
+    border-color: var(--shell);
+  }
+}
+
+/* Framed and tinted like the selected card, leaving the ring and number as
+   they were so the tier still reads. */
+.calendar__day-button[aria-pressed="true"],
+.calendar__day--selected {
+  background: var(--selected-tint);
+  box-shadow:
+    inset 0 0 0 2px var(--shell),
+    0 0 0 1px var(--shell);
+}
+
+/* Today is a short bar under the day, outside any ring or frame. */
+.calendar__cell--today,
+.calendar__day--today {
+  background: linear-gradient(var(--tide), var(--tide)) center bottom / 1rem 3px no-repeat;
+}
+
 /* Colophon */
 
 .colophon {
@@ -747,6 +903,20 @@ noscript .callout {
 
   .windows-section {
     grid-area: list;
+  }
+}
+
+/* Two months side by side need 39.5rem; below this width the calendar keeps
+   the list's column and stacks its months. */
+@media (min-width: 67rem) {
+  .layout[data-view="calendar"] {
+    grid-template-columns: minmax(0, 1fr) minmax(39.5rem, 1.6fr);
+  }
+
+  /* The column's right edge is the one that stays put when the view changes,
+     so the switch hangs from it and stays under the pointer. */
+  .view-switch {
+    margin-left: auto;
   }
 }
 

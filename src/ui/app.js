@@ -2,8 +2,16 @@ import { LOCATIONS, resolveLocation } from '../config/locations.js';
 import { rulesFor } from '../config/regulations.js';
 import { loadTideEvents } from '../data/noaa.js';
 import { formatHeight } from '../domain/tides.js';
-import { addDays, formatDate, localDateOf } from '../domain/time.js';
+import { addDays, addMonths, formatDate, localDateOf } from '../domain/time.js';
 import { findWindows } from '../domain/windows.js';
+import {
+  buildCalendarMonths,
+  describeCalendarRange,
+  describeNoOpenDays,
+  markSelectedDay,
+  renderCalendar,
+  renderCalendarLegend,
+} from './calendar.js';
 import { buildDayView, dayTableRows, describeChart, renderChart, renderDayTable } from './chart.js';
 import {
   describeAfterDark,
@@ -15,13 +23,21 @@ import {
 
 export const RANGE_DAY_OPTIONS = [30, 90, 180, 360];
 const DEFAULT_RANGE_DAYS = 30;
+const VIEW_OPTIONS = ['list', 'calendar'];
+const CALENDAR_MONTHS = 3;
 const HOUR_MS = 3600000;
 
 export function readPageSettings(search) {
   const query = new URLSearchParams(search);
   const { location, unknownId } = resolveLocation(query.get('loc'));
   const requestedDays = RANGE_DAY_OPTIONS.find((option) => String(option) === query.get('days'));
-  return { location, unknownLocationId: unknownId, days: requestedDays ?? DEFAULT_RANGE_DAYS };
+  const requestedView = VIEW_OPTIONS.find((option) => option === query.get('view'));
+  return {
+    location,
+    unknownLocationId: unknownId,
+    days: requestedDays ?? DEFAULT_RANGE_DAYS,
+    view: requestedView ?? VIEW_OPTIONS[0],
+  };
 }
 
 export function describeUnknownLocation(unknownLocationId, fallbackName) {
@@ -31,6 +47,14 @@ export function describeUnknownLocation(unknownLocationId, fallbackName) {
 export function dateRangeFrom(nowMs, days, timeZone) {
   const firstDate = localDateOf(nowMs, timeZone);
   return { firstDate, lastDate: addDays(firstDate, days - 1) };
+}
+
+// One request serves both views, so it has to reach as far as the longer of them.
+export function rangesFrom(nowMs, days, timeZone) {
+  const list = dateRangeFrom(nowMs, days, timeZone);
+  const calendar = { firstDate: list.firstDate, lastDate: addMonths(list.firstDate, CALENDAR_MONTHS) };
+  const lastDate = list.lastDate > calendar.lastDate ? list.lastDate : calendar.lastDate;
+  return { list, calendar, load: { firstDate: list.firstDate, lastDate } };
 }
 
 function describeAge(ageMs) {
@@ -68,6 +92,7 @@ export function startApp() {
       'retry-button',
       'rules-text',
       'rules-links',
+      'layout',
       'chart-section',
       'windows-section',
       'chart-heading',
@@ -76,9 +101,17 @@ export function startApp() {
       'legend-threshold',
       'day-table-body',
       'tiers-note',
+      'view-list',
+      'view-calendar',
+      'list-view',
       'window-groups',
       'empty-state',
       'window-card-template',
+      'calendar-view',
+      'calendar-legend',
+      'calendar-note',
+      'calendar-empty',
+      'calendar-months',
     ].map((id) => [id, document.getElementById(id)]),
   );
   const storage = browserStorage();
@@ -101,6 +134,10 @@ export function startApp() {
     window.history.replaceState(null, '', `?${query}`);
     settings = readPageSettings(window.location.search);
     renderSettings();
+  }
+
+  function setQueryParameterAndReload(name, value) {
+    setQueryParameter(name, value);
     load();
   }
 
@@ -111,7 +148,7 @@ export function startApp() {
       option.textContent = `${location.name}, ${location.region}`;
       page['location-select'].append(option);
     }
-    page['location-select'].addEventListener('change', (event) => setQueryParameter('loc', event.target.value));
+    page['location-select'].addEventListener('change', (event) => setQueryParameterAndReload('loc', event.target.value));
 
     for (const days of RANGE_DAY_OPTIONS) {
       const label = document.createElement('label');
@@ -120,12 +157,19 @@ export function startApp() {
       radio.type = 'radio';
       radio.name = 'days';
       radio.value = String(days);
-      radio.addEventListener('change', () => setQueryParameter('days', radio.value));
+      radio.addEventListener('change', () => setQueryParameterAndReload('days', radio.value));
       const text = document.createElement('span');
       text.textContent = `${days} days`;
       label.append(radio, text);
       page['range-choices'].append(label);
     }
+
+    // Both views are drawn from tides already loaded. Reloading here would hide
+    // the section that holds the switch and drop keyboard focus from it.
+    for (const view of VIEW_OPTIONS) {
+      page[`view-${view}`].addEventListener('click', () => setQueryParameter('view', view));
+    }
+    renderCalendarLegend(page['calendar-legend']);
 
     page['retry-button'].addEventListener('click', () => {
       load();
@@ -161,6 +205,13 @@ export function startApp() {
     );
     page['legend-threshold'].textContent = `${formatHeight(rules().thresholds.goodMaxFt)} line`;
     page['tiers-note'].textContent = describeTiers(rules());
+
+    for (const view of VIEW_OPTIONS) {
+      page[`view-${view}`].setAttribute('aria-pressed', String(view === settings.view));
+      page[`${view}-view`].hidden = view !== settings.view;
+    }
+    // The stylesheet gives the calendar a wider column than the list.
+    page.layout.dataset.view = settings.view;
   }
 
   function drawSelectedDay({ animate }) {
@@ -189,6 +240,7 @@ export function startApp() {
     });
     renderDayTable(page['day-table-body'], dayTableRows(shown.dayView, settings.location.timeZone));
     markSelectedWindow(page['window-groups'], selectedWindow?.lowMs ?? null);
+    markSelectedDay(page['calendar-months'], selectedWindow?.localDate ?? null);
     drawSelectedDay({ animate });
   }
 
@@ -217,15 +269,11 @@ export function startApp() {
     page['load-error'].hidden = false;
   }
 
-  function showResults({ events, source, savedAtMs }, range, nowMs) {
-    const { windows, afterDarkCount } = findWindows({
-      events,
-      location: settings.location,
-      rules: rules(),
-      ...range,
-      nowMs,
-    });
-    shown = { events, range, selectedWindow: null, dayView: null };
+  function showResults({ events, source, savedAtMs }, ranges, nowMs) {
+    const windowsIn = (range) =>
+      findWindows({ events, location: settings.location, rules: rules(), ...range, nowMs });
+    const { windows, afterDarkCount } = windowsIn(ranges.list);
+    shown = { events, range: ranges.list, selectedWindow: null, dayView: null };
 
     page.summary.textContent = describeSummary({
       windows,
@@ -249,6 +297,18 @@ export function startApp() {
         ? 'Nothing to plan yet. Choose a longer range to look further ahead.'
         : 'Nothing to plan in this range.';
 
+    const calendarMonths = buildCalendarMonths({
+      windows: windowsIn(ranges.calendar).windows,
+      ...ranges.calendar,
+      todayDate: ranges.calendar.firstDate,
+      timeZone: settings.location.timeZone,
+    });
+    renderCalendar(page['calendar-months'], { months: calendarMonths, onSelect: selectWindow });
+    page['calendar-note'].textContent = describeCalendarRange(ranges.calendar.lastDate);
+    const noOpenDays = describeNoOpenDays(calendarMonths);
+    page['calendar-empty'].hidden = noOpenDays === null;
+    page['calendar-empty'].textContent = noOpenDays ?? '';
+
     setResultsHidden(false);
     // The results must be visible before the chart is drawn: it is sized from
     // the width its host actually has on the page.
@@ -260,16 +320,16 @@ export function startApp() {
     latestLoadId += 1;
     const loadId = latestLoadId;
     const nowMs = Date.now();
-    const range = dateRangeFrom(nowMs, settings.days, settings.location.timeZone);
+    const ranges = rangesFrom(nowMs, settings.days, settings.location.timeZone);
     showLoading();
     try {
       const tides = await loadTideEvents({
         stationId: settings.location.noaaStationId,
-        ...range,
+        ...ranges.load,
         nowMs,
         storage,
       });
-      if (loadId === latestLoadId) showResults(tides, range, nowMs);
+      if (loadId === latestLoadId) showResults(tides, ranges, nowMs);
     } catch (error) {
       if (loadId === latestLoadId) showError(error.message);
     }

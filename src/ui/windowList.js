@@ -1,8 +1,9 @@
 import { formatHeight } from '../domain/tides.js';
 import { formatDate, formatMonth, formatTime } from '../domain/time.js';
 
-const TIER_LABELS = { best: 'Best', good: 'Good' };
-const CLOSED_PREFIX = 'Closed: ';
+export const TIER_LABELS = { best: 'Best', good: 'Good' };
+export const CLOSED_LABEL = 'Closed';
+const CLOSED_PREFIX = `${CLOSED_LABEL}: `;
 
 export function describeSummary({ windows, days, timeZone, thresholds }) {
   const openWindows = windows.filter((window) => !window.closure);

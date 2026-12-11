@@ -1,6 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addDays, formatDate, formatHour, formatMonth, formatTime, localDateOf, startOfLocalDay } from '../src/domain/time.js';
+import {
+  addDays,
+  addMonths,
+  formatDate,
+  formatHour,
+  formatMonth,
+  formatTime,
+  localDateOf,
+  startOfLocalDay,
+  WEEKDAYS,
+  weekdayOf,
+} from '../src/domain/time.js';
 
 const PACIFIC = 'America/Los_Angeles';
 
@@ -34,4 +45,29 @@ test('a local day starts at local midnight, and the spring-forward day is 23 hou
 test('an hour label names the hour at the location', () => {
   assert.equal(formatHour(Date.UTC(2026, 11, 26, 20, 0), PACIFIC), '12 PM');
   assert.equal(formatHour(Date.UTC(2026, 11, 26, 8, 0), PACIFIC), '12 AM');
+});
+
+test('the same date some months later keeps the day of the month, across a year end', () => {
+  assert.equal(addMonths('2026-12-11', 3), '2027-03-11');
+  assert.equal(addMonths('2026-12-01', 1), '2027-01-01');
+  assert.equal(addMonths('2027-05-31', 0), '2027-05-31');
+});
+
+test('a day the later month does not have becomes that month\'s last day', () => {
+  assert.equal(addMonths('2026-11-30', 3), '2027-02-28');
+  assert.equal(addMonths('2027-11-30', 3), '2028-02-29');
+  assert.equal(addMonths('2027-01-31', 1), '2027-02-28');
+  assert.equal(addMonths('2027-10-31', 1), '2027-11-30');
+});
+
+test('weekdays are counted from Sunday', () => {
+  assert.equal(weekdayOf('2026-12-01'), 2);
+  assert.equal(weekdayOf('2026-12-26'), 6);
+  assert.equal(weekdayOf('2027-02-28'), 0);
+  assert.deepEqual(
+    WEEKDAYS.map((weekday) => weekday.short),
+    ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+  );
+  assert.equal(WEEKDAYS[0].long, 'Sunday');
+  assert.equal(WEEKDAYS[6].long, 'Saturday');
 });

@@ -40,7 +40,7 @@
         </div>
       </section>
 
-      <div class="layout">
+      <div class="layout" id="layout">
         <aside class="callout callout--caution rules" aria-label="Rules and closures">
           <p id="rules-text"></p>
           <ul class="rules__links" id="rules-links"></ul>
@@ -73,8 +73,20 @@
         <section class="windows-section" id="windows-section" aria-labelledby="windows-heading" hidden>
           <h2 class="section-heading" id="windows-heading">Low-tide windows</h2>
           <p class="tiers-note" id="tiers-note"></p>
-          <p class="empty-state" id="empty-state" hidden></p>
-          <div id="window-groups"></div>
+          <div class="view-switch" role="group" aria-label="Show the windows as">
+            <button type="button" class="view-switch__choice" id="view-list" aria-pressed="true">List</button>
+            <button type="button" class="view-switch__choice" id="view-calendar" aria-pressed="false">Calendar</button>
+          </div>
+          <div id="list-view">
+            <p class="empty-state" id="empty-state" hidden></p>
+            <div id="window-groups"></div>
+          </div>
+          <div id="calendar-view" hidden>
+            <ul class="calendar-legend" id="calendar-legend" aria-label="What the marks mean"></ul>
+            <p class="tiers-note" id="calendar-note"></p>
+            <p class="empty-state" id="calendar-empty" hidden></p>
+            <div class="calendar-months" id="calendar-months"></div>
+          </div>
         </section>
       </div>
     </main>
