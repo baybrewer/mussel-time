@@ -9,6 +9,7 @@ import {
   CALENDAR_LEGEND,
   describeCalendarRange,
   describeNoOpenDays,
+  pageOfMonths,
 } from '../src/ui/calendar.js';
 import { loadNoaaFixture } from './fixtures.js';
 
@@ -153,35 +154,135 @@ test('the name of a closed day says it is closed, by which rule, and the low', (
   );
 });
 
-test('the legend names the five marks a person can see', () => {
+test('an open day carries its low to one decimal and the ring colour for that height', () => {
+  const lows = [-1.0, -1.5, -2.0, -2.3].map((heightFt, index) => ({ ...fixtureWindows[index], heightFt }));
+  const marks = daysOf(calendarFor({ windows: lows }))
+    .filter((day) => day.mark)
+    .map((day) => [day.isoDate, day.mark.height, day.mark.ringColour]);
+  assert.deepEqual(marks, [
+    ['2026-12-23', '-1.0', '#f28c1e'],
+    ['2026-12-24', '-1.5', '#88952e'],
+    ['2026-12-25', '-2.0', '#1e9e3e'],
+    ['2026-12-26', '-2.3', '#1e9e3e'],
+  ]);
+});
+
+test('a closed day carries its low but no ring colour', () => {
+  const christmasClosed = fixtureWindows.map((window) =>
+    window.localDate === '2026-12-25' ? { ...window, closure: QUARANTINE } : window,
+  );
+  const { mark } = dayOn(calendarFor({ windows: christmasClosed }), '2026-12-25');
+  assert.equal(mark.height, '-1.9');
+  assert.equal(mark.ringColour, null);
+});
+
+test('beside the colour scale, the key names the three other marks a person can see', () => {
   assert.deepEqual(
-    CALENDAR_LEGEND.map((item) => [item.mark, item.label]),
-    [
-      ['good', 'Good'],
-      ['best', 'Best'],
-      ['closed', 'Closed'],
-      ['today', 'Today'],
-      ['selected', 'Shown in chart'],
-    ],
+    CALENDAR_LEGEND.map((item) => item.label),
+    ['Closed', 'Today', 'Shown in chart'],
   );
 });
 
-test('a calendar with a circled day needs no sentence', () => {
+test('months on screen with a circled day need no sentence', () => {
   assert.equal(describeNoOpenDays(calendarFor()), null);
+  assert.equal(describeNoOpenDays(calendarFor().slice(0, 1)), null);
 });
 
-test('a calendar with no marked day says there are no open days', () => {
-  assert.equal(describeNoOpenDays(calendarFor({ windows: [] })), 'No open days on this calendar.');
+test('one month on screen with no marked day says that month has no open days', () => {
+  const [december, january] = calendarFor();
+  assert.equal(describeNoOpenDays([january]), 'No open days in January 2027.');
+  assert.equal(describeNoOpenDays([december]), null);
 });
 
-test('a calendar whose only marked days are closed still says there are no open days', () => {
-  const closedWindows = fixtureWindows.map((window) => ({ ...window, closure: QUARANTINE }));
-  assert.equal(describeNoOpenDays(calendarFor({ windows: closedWindows })), 'No open days on this calendar.');
-});
-
-test('the note under the legend says how far the calendar reaches and that marked days can be tapped', () => {
+test('several months on screen with no marked day are named from first to last', () => {
   assert.equal(
-    describeCalendarRange('2027-03-11'),
-    'Today through Thu, Mar 11. Tap a marked day for its tide chart.',
+    describeNoOpenDays(calendarFor().slice(1)),
+    'No open days from January 2027 to March 2027.',
   );
+});
+
+test('months whose only marked days are closed still say there are no open days', () => {
+  const closedWindows = fixtureWindows.map((window) => ({ ...window, closure: QUARANTINE }));
+  assert.equal(
+    describeNoOpenDays(calendarFor({ windows: closedWindows }).slice(0, 2)),
+    'No open days from December 2026 to January 2027.',
+  );
+});
+
+test('the note under the key says how far the calendar reaches and that marked days can be tapped', () => {
+  assert.equal(
+    describeCalendarRange('2027-12-11'),
+    'Tap a marked day to see its tide chart. Today through Sat, Dec 11, 2027.',
+  );
+});
+
+// Today is December 11, 2026: thirteen grids, December 2026 to December 2027.
+const yearAhead = calendarFor({ windows: [], firstDate: '2026-12-11', lastDate: '2027-12-11', todayDate: '2026-12-11' });
+const pageAt = (firstIndex, monthsPerPage) => {
+  const page = pageOfMonths(yearAhead, { firstIndex, monthsPerPage });
+  return { ...page, months: page.months.map((month) => month.name) };
+};
+
+test('a phone starts on the current month alone, with nothing earlier to go to', () => {
+  assert.deepEqual(pageAt(0, 1), {
+    firstIndex: 0,
+    months: ['December 2026'],
+    label: 'December 2026',
+    canGoEarlier: false,
+    canGoLater: true,
+  });
+});
+
+test('a wide screen shows three months side by side and names the first and last', () => {
+  assert.deepEqual(pageAt(0, 3), {
+    firstIndex: 0,
+    months: ['December 2026', 'January 2027', 'February 2027'],
+    label: 'December 2026 to February 2027',
+    canGoEarlier: false,
+    canGoLater: true,
+  });
+});
+
+test('one step later moves the months on screen by one month, whatever the width', () => {
+  assert.deepEqual(pageAt(1, 1).months, ['January 2027']);
+  assert.deepEqual(pageAt(1, 2).months, ['January 2027', 'February 2027']);
+  const threeUp = pageAt(1, 3);
+  assert.deepEqual(threeUp.months, ['January 2027', 'February 2027', 'March 2027']);
+  assert.equal(threeUp.canGoEarlier, true);
+  assert.equal(threeUp.canGoLater, true);
+});
+
+test('the last page ends on the month twelve months ahead, with nothing later to go to', () => {
+  assert.deepEqual(pageAt(12, 1), {
+    firstIndex: 12,
+    months: ['December 2027'],
+    label: 'December 2027',
+    canGoEarlier: true,
+    canGoLater: false,
+  });
+  assert.deepEqual(pageAt(10, 3).months, ['October 2027', 'November 2027', 'December 2027']);
+  assert.equal(pageAt(10, 3).canGoLater, false);
+});
+
+test('a page that would run past either end of the year is pulled back inside it', () => {
+  // A phone on its last month is turned sideways and now fits three.
+  assert.deepEqual(pageAt(12, 3).months, ['October 2027', 'November 2027', 'December 2027']);
+  assert.equal(pageAt(12, 3).firstIndex, 10);
+  assert.equal(pageAt(-1, 2).firstIndex, 0);
+});
+
+test('every month of the year ahead can be reached by pressing Later, at every width', () => {
+  for (const monthsPerPage of [1, 2, 3]) {
+    const seen = new Set();
+    let page = pageAt(0, monthsPerPage);
+    let presses = 0;
+    for (;;) {
+      for (const name of page.months) seen.add(name);
+      if (!page.canGoLater) break;
+      page = pageAt(page.firstIndex + 1, monthsPerPage);
+      presses += 1;
+    }
+    assert.equal(seen.size, 13);
+    assert.equal(presses, 13 - monthsPerPage);
+  }
 });

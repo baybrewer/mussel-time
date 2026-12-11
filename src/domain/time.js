@@ -16,16 +16,20 @@ function partsOf(instantMs, timeZone, options) {
   return parts;
 }
 
+const CLOCK_FIELDS = { hour: 'numeric', minute: '2-digit', hour12: true };
+
 // Joined from parts because browsers disagree on the space before AM/PM
 // (some use U+202F), and the page text must read the same everywhere.
+const clockText = (parts) => `${parts.hour}:${parts.minute} ${parts.dayPeriod}`;
+
+// For a label that sits on the plot of one day at one place, where the zone is already known.
+export function formatClockTime(instantMs, timeZone) {
+  return clockText(partsOf(instantMs, timeZone, CLOCK_FIELDS));
+}
+
 export function formatTime(instantMs, timeZone) {
-  const parts = partsOf(instantMs, timeZone, {
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: true,
-    timeZoneName: 'short',
-  });
-  return `${parts.hour}:${parts.minute} ${parts.dayPeriod} ${parts.timeZoneName}`;
+  const parts = partsOf(instantMs, timeZone, { ...CLOCK_FIELDS, timeZoneName: 'short' });
+  return `${clockText(parts)} ${parts.timeZoneName}`;
 }
 
 export function formatHour(instantMs, timeZone) {

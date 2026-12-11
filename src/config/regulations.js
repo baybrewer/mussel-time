@@ -1,6 +1,7 @@
 const CDPH_QUARANTINE_URL =
   'https://www.cdph.ca.gov/Programs/CEH/DRSEM/Pages/EMB/Shellfish/Annual-Mussel-Quarantine.aspx';
 const CDFW_PILLAR_POINT_MPA_URL = 'https://wildlife.ca.gov/Conservation/Marine/MPAs/Montara-Pillar-Point';
+const CDFW_FISHING_LICENCE_URL = 'https://wildlife.ca.gov/Licensing/Fishing';
 
 const REGULATIONS = {
   california: {
@@ -30,6 +31,7 @@ const REGULATIONS = {
       { label: 'CDPH annual mussel quarantine', url: CDPH_QUARANTINE_URL },
       { label: 'CDFW Montara and Pillar Point marine protected areas', url: CDFW_PILLAR_POINT_MPA_URL },
     ],
+    licenceLink: { label: 'Fishing licence', url: CDFW_FISHING_LICENCE_URL },
   },
 };
 

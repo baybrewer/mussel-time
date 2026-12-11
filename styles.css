@@ -128,25 +128,106 @@ a:hover {
   font-family: var(--font-table);
   font-stretch: condensed;
   font-weight: 700;
-  font-size: clamp(3rem, 13vw, 6rem);
-  line-height: 0.92;
+  font-size: clamp(2.5rem, 11vw, 5rem);
+  line-height: 0.95;
   letter-spacing: -0.015em;
+  /* A long headline must wrap between words on a phone, never inside one. */
+  overflow-wrap: normal;
+  text-wrap: balance;
 }
 
 .masthead__lede {
   margin-top: 0.75rem;
-  max-width: 34rem;
+  max-width: 44rem;
   font-size: var(--step-1);
   line-height: 1.4;
 }
 
-/* Controls */
+/* Sections run down the page in the order a trip is planned: where, when, how low, the rules. */
 
-.controls {
-  display: grid;
-  gap: 1rem 1.5rem;
-  margin-top: 1.5rem;
+main > section {
+  margin-top: 2.25rem;
 }
+
+.section-heading {
+  margin-bottom: 0.75rem;
+  font-family: var(--font-table);
+  font-stretch: condensed;
+  font-size: var(--step-3);
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+/* Location */
+
+.location-section {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.location__details {
+  display: grid;
+  gap: 0.75rem;
+  align-content: start;
+  min-width: 0;
+}
+
+.location__details .section-heading {
+  margin-bottom: 0;
+}
+
+.location__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.75rem;
+}
+
+.location__links a,
+.location__map-link,
+.rules__links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font-weight: 600;
+}
+
+a[target="_blank"]::after {
+  content: "\2197";
+  content: "\2197" / " (opens in a new tab)";
+  margin-left: 0.25em;
+  font-family: var(--font-table);
+}
+
+.location__map {
+  display: grid;
+  min-width: 0;
+}
+
+.location__map-frame {
+  display: block;
+  width: 100%;
+  /* Short on a phone, so the calendar starts on the first screen. */
+  height: 12rem;
+  /* On a phone a swipe that starts on a live map pans the map and the page stays put. */
+  pointer-events: none;
+  border: 2px solid var(--shell);
+  border-radius: 6px;
+  background: var(--hatch);
+}
+
+.location__map-link {
+  justify-self: start;
+}
+
+.load-status {
+  font-size: var(--step-1);
+}
+
+.load-status:focus-visible {
+  outline-offset: 6px;
+}
+
+/* Controls */
 
 .field {
   min-width: 0;
@@ -212,7 +293,7 @@ a:hover {
 }
 
 .range-choice span,
-.view-switch__choice {
+.calendar-pager__step {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -227,8 +308,7 @@ a:hover {
   white-space: nowrap;
 }
 
-.range-choice input:checked + span,
-.view-switch__choice[aria-pressed="true"] {
+.range-choice input:checked + span {
   background: var(--shell);
   color: var(--fog);
   box-shadow: inset 0 -5px 0 var(--star);
@@ -292,29 +372,17 @@ button {
   border-left-color: var(--tide);
 }
 
-#location-notice {
-  margin-top: 1rem;
-}
-
-/* Outlook */
-
-.outlook {
-  display: grid;
-  gap: 0.6rem;
-  margin-top: 1.75rem;
-}
+/* Outlook: the sentence that opens the list of windows */
 
 .outlook__summary {
   max-width: 44rem;
+  margin-bottom: 0.5rem;
   font-size: clamp(1.4rem, 4.6vw, 2.1rem);
   line-height: 1.25;
 }
 
-.outlook__summary:focus-visible {
-  outline-offset: 6px;
-}
-
 .outlook__after-dark {
+  margin-bottom: 0.75rem;
   color: var(--shell-soft);
 }
 
@@ -322,38 +390,11 @@ button {
   display: none;
 }
 
-/* Layout of rules, chart and list */
-
-.layout {
-  display: grid;
-  gap: 1.75rem;
-  margin-top: 1.5rem;
-}
-
-.rules__links {
-  display: grid;
-  gap: 0.25rem;
-  margin-top: 0.6rem;
-}
-
-.rules__links a {
-  display: inline-block;
-  padding: 0.6rem 0;
-  font-weight: 600;
-}
-
-.section-heading {
-  margin-bottom: 0.75rem;
-  font-family: var(--font-table);
-  font-stretch: condensed;
-  font-size: var(--step-3);
-  font-weight: 700;
-  line-height: 1.1;
-}
-
 /* Chart */
 
-.chart-section {
+.tide-layout {
+  display: grid;
+  gap: 1rem;
   min-width: 0;
 }
 
@@ -426,10 +467,37 @@ button {
   stroke-dasharray: 9 5;
 }
 
+/* Sunrise is the quiet one of the pair; sunset is the time to be off the reef by. */
+.chart__sun-line {
+  stroke: var(--shell-soft);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 4;
+}
+
+.chart__sun-line--sunset {
+  stroke: var(--shell);
+  stroke-width: 2.5;
+  stroke-dasharray: none;
+}
+
+.chart__sun-label {
+  fill: var(--shell-soft);
+  font-family: var(--font-table);
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.chart__sun-label--sunset {
+  fill: var(--shell);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+/* The halo keeps the label readable where it crosses the water, a night band or a sun line. */
 .chart__low-label {
   fill: var(--shell);
   font-family: var(--font-table);
-  font-size: 16px;
+  font-size: 20px;
   font-weight: 700;
   paint-order: stroke;
   stroke: var(--chart-day);
@@ -516,7 +584,6 @@ button {
 
 .day-table {
   width: 100%;
-  margin-top: 1rem;
   border-collapse: collapse;
   font-family: var(--font-table);
   font-size: var(--step-1);
@@ -550,14 +617,20 @@ button {
 
 /* Window list */
 
-.windows-section {
-  min-width: 0;
+.field--range {
+  max-width: 28rem;
+  margin-bottom: 1.25rem;
 }
 
 .tiers-note {
   margin-bottom: 1.25rem;
   max-width: 40rem;
   color: var(--shell-soft);
+}
+
+/* The one line that says the circles can be tapped, so it is not muted. */
+.calendar-note {
+  color: var(--shell);
 }
 
 .empty-state {
@@ -696,25 +769,44 @@ button {
   padding: 0.6rem 0;
 }
 
-/* List or calendar */
+/* Calendar */
 
-.view-switch {
+.calendar-key {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.4rem;
-  max-width: 22rem;
-  margin-bottom: 1.25rem;
+  gap: 0.75rem 2.5rem;
+  margin-bottom: 0.75rem;
+  font-family: var(--font-table);
+  font-size: 1rem;
 }
 
-/* Calendar */
+.calendar-key__scale {
+  display: grid;
+  gap: 0.2rem;
+  max-width: 22rem;
+}
+
+.calendar-key__title {
+  font-weight: 600;
+}
+
+/* Outlined like the rings, so the bar does not fade into the page. */
+.calendar-key__bar {
+  display: block;
+  height: 1rem;
+  border: 1.5px solid var(--shell);
+  border-radius: 999px;
+}
+
+.calendar-key__stops {
+  display: flex;
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+}
 
 .calendar-legend {
   display: flex;
   flex-wrap: wrap;
   gap: 0 1rem;
-  margin-bottom: 0.75rem;
-  font-family: var(--font-table);
-  font-size: 1rem;
 }
 
 .calendar-legend li {
@@ -724,15 +816,63 @@ button {
   white-space: nowrap;
 }
 
-.empty-state + .calendar-months {
-  margin-top: 1.25rem;
+.calendar-pager {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
 }
 
-/* Each month needs seven 44px day buttons side by side: 19.25rem. */
+.calendar-pager__step {
+  gap: 0.4rem;
+  padding: 0 0.9rem;
+}
+
+.calendar-pager__label {
+  font-family: var(--font-table);
+  font-size: var(--step-1);
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  /* A month name wraps between words, never inside one. */
+  overflow-wrap: normal;
+}
+
+/* The narrowest phones: slimmer buttons leave the month name its width. */
+@media (max-width: 22.4375rem) {
+  .calendar-pager__step {
+    padding: 0 0.5rem;
+  }
+}
+
+/* Still focusable at either end of the year, so it must look unavailable without vanishing. */
+.calendar-pager__step[aria-disabled="true"] {
+  border-color: var(--line);
+  background: none;
+  color: var(--shell-soft);
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .calendar-pager__step:not([aria-disabled="true"]):hover {
+    background: var(--shell);
+    color: var(--fog);
+  }
+}
+
+.calendar-months + .empty-state {
+  margin-top: 1rem;
+}
+
+/* --months-per-page is the one statement of how many months fit: the grid lays
+   out that many columns and the page script draws that many months. Each month
+   needs seven 44px day buttons side by side, 19.25rem. */
 .calendar-months {
+  --months-per-page: 1;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19.25rem), 1fr));
-  gap: 1.5rem 1rem;
+  grid-template-columns: repeat(var(--months-per-page), minmax(0, 1fr));
+  gap: 1.5rem 1.5rem;
   /* Stretched to its neighbour's height, a five-week month would space its rows wider. */
   align-items: start;
 }
@@ -780,8 +920,9 @@ button {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
+  /* Narrower than its 44px box by a fixed margin, so rings on a 320px phone still do not touch. */
+  width: min(2.375rem, 100% - 6px);
+  aspect-ratio: 1;
   border: 2px solid transparent;
   border-radius: 50%;
   font-size: var(--step-1);
@@ -803,18 +944,16 @@ button {
   outline-offset: 0;
 }
 
-/* Good is a ring and Best a much heavier one, so the two differ in weight as
-   well as wording. */
-.calendar__day[data-tier="good"] .calendar__day-number {
-  border-color: var(--star);
+/* Every open day wears the same ring, coloured by how low the tide gets
+   (--ring-colour is set on the button from the height scale). The hairline in
+   the text colour on each side of it is what keeps a pale ring visible on the
+   page in either theme. */
+.calendar__day-button:not([data-tier="closed"]) .calendar__day-number {
+  border: 5px solid var(--ring-colour);
   background: var(--nacre);
-}
-
-.calendar__day[data-tier="best"] .calendar__day-number {
-  border-width: 5px;
-  border-color: var(--star);
-  background: var(--nacre);
-  font-weight: 700;
+  box-shadow:
+    0 0 0 1.5px var(--shell),
+    inset 0 0 0 1.5px var(--shell);
 }
 
 /* Closed is a dashed, hatched square: a shape that cannot be read as a circle.
@@ -826,10 +965,10 @@ button {
   color: var(--shell-soft);
 }
 
-/* Hover sticks after a tap on a touch screen, where it would repaint the ring of the day just chosen. */
+/* Hover sticks after a tap on a touch screen, where it would tint the day just chosen. */
 @media (hover: hover) {
-  .calendar__day-button:hover .calendar__day-number {
-    border-color: var(--shell);
+  .calendar__day-button:hover {
+    background: var(--selected-tint);
   }
 }
 
@@ -849,6 +988,13 @@ button {
   background: linear-gradient(var(--tide), var(--tide)) center bottom / 1rem 3px no-repeat;
 }
 
+/* A key sample sits in a flex row, where a day would otherwise shrink to its digit. Placed after
+   the day rules because its fixed width has to win over theirs. */
+.calendar__day--sample {
+  flex: none;
+  width: 2.25rem;
+}
+
 /* Colophon */
 
 .colophon {
@@ -864,17 +1010,34 @@ noscript .callout {
   margin: 0 auto 2rem;
 }
 
-/* Wider screens: controls on one row; the chart stays beside the list so a
-   tap on a tide shows its curve without scrolling. */
+/* Warnings and rules */
+
+.warnings .callout {
+  max-width: 52rem;
+}
+
+.rules__links {
+  display: grid;
+  margin-top: 0.6rem;
+}
+
+/* One month fills a phone, so the label between the paging buttons already names it. */
+@media (max-width: 47.9375rem) {
+  .calendar__caption {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* Wider screens keep the same order down the page and use the width inside each section. */
 
 @media (min-width: 40rem) {
   .page {
     padding: 2.5rem 2rem 4rem;
-  }
-
-  .controls {
-    grid-template-columns: minmax(14rem, 22rem) minmax(20rem, 28rem);
-    align-items: end;
   }
 
   .range-choices {
@@ -882,47 +1045,42 @@ noscript .callout {
   }
 }
 
-@media (min-width: 62rem) {
-  .layout {
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
-    grid-template-areas:
-      "chart rules"
-      "chart list";
+@media (min-width: 48rem) {
+  .location-section {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
     column-gap: 2.5rem;
+    align-items: start;
   }
 
-  .rules {
-    grid-area: rules;
+  .location__map-frame {
+    pointer-events: auto;
   }
 
-  .chart-section {
-    grid-area: chart;
-    align-self: start;
+  .calendar-key {
+    grid-template-columns: minmax(0, 22rem) auto;
+    justify-content: start;
+    align-items: end;
   }
 
-  .windows-section {
-    grid-area: list;
-  }
-}
-
-/* Two months side by side need 39.5rem; below this width the calendar keeps
-   the list's column and stacks its months. */
-@media (min-width: 67rem) {
-  .layout[data-view="calendar"] {
-    grid-template-columns: minmax(0, 1fr) minmax(39.5rem, 1.6fr);
+  .calendar-months {
+    --months-per-page: 2;
   }
 
-  /* The column's right edge is the one that stays put when the view changes,
-     so the switch hangs from it and stays under the pointer. */
-  .view-switch {
-    margin-left: auto;
+  .window-list {
+    grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr));
   }
 }
 
-@media (min-width: 62rem) and (min-height: 56rem) {
-  .chart-section {
-    position: sticky;
-    top: 1rem;
+@media (min-width: 62rem) {
+  .tide-layout {
+    grid-template-columns: minmax(0, 1.7fr) minmax(16rem, 1fr);
+    column-gap: 2.5rem;
+    align-items: start;
+  }
+}
+
+@media (min-width: 72rem) {
+  .calendar-months {
+    --months-per-page: 3;
   }
 }

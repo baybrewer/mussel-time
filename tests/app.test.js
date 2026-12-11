@@ -4,7 +4,7 @@ import {
   dateRangeFrom,
   describeSavedCopy,
   describeUnknownLocation,
-  rangesFrom,
+  loadRangeFrom,
   readPageSettings,
   RANGE_DAY_OPTIONS,
 } from '../src/ui/app.js';
@@ -80,44 +80,26 @@ test('a saved copy is described with its age', () => {
   );
 });
 
-test('the page shows the list unless ?view=calendar asks for the calendar', () => {
-  assert.equal(readPageSettings('').view, 'list');
-  assert.equal(readPageSettings('?view=list').view, 'list');
-  assert.equal(readPageSettings('?view=calendar').view, 'calendar');
-  assert.equal(readPageSettings('?loc=pillar-point&days=90&view=calendar').view, 'calendar');
-});
-
-test('a ?view that is not on offer falls back to the list', () => {
-  assert.equal(readPageSettings('?view=').view, 'list');
-  assert.equal(readPageSettings('?view=grid').view, 'list');
-  assert.equal(readPageSettings('?view=Calendar').view, 'list');
-  assert.equal(readPageSettings('?view=calendar%20').view, 'list');
-});
-
 const PACIFIC = 'America/Los_Angeles';
 // 10:30 PM PST on December 10, 2026.
 const lateOnDecember10 = Date.UTC(2026, 11, 11, 6, 30);
 
-test('the calendar runs from today to the same date three months later, whatever the list range', () => {
-  for (const days of RANGE_DAY_OPTIONS) {
-    assert.deepEqual(rangesFrom(lateOnDecember10, days, PACIFIC).calendar, {
-      firstDate: '2026-12-10',
-      lastDate: '2027-03-10',
-    });
+test('tides are loaded once, for today through the same date twelve months later', () => {
+  assert.deepEqual(loadRangeFrom(lateOnDecember10, PACIFIC), { firstDate: '2026-12-10', lastDate: '2027-12-10' });
+  // Noon PST on February 29, 2028: there is no February 29 in 2029.
+  assert.deepEqual(loadRangeFrom(Date.UTC(2028, 1, 29, 20, 0), PACIFIC), {
+    firstDate: '2028-02-29',
+    lastDate: '2029-02-28',
+  });
+});
+
+test('every look-ahead range on offer ends inside the loaded year', () => {
+  for (const nowMs of [lateOnDecember10, Date.UTC(2028, 1, 29, 20, 0)]) {
+    const loaded = loadRangeFrom(nowMs, PACIFIC);
+    for (const days of RANGE_DAY_OPTIONS) {
+      const list = dateRangeFrom(nowMs, days, PACIFIC);
+      assert.equal(list.firstDate, loaded.firstDate);
+      assert.ok(list.lastDate <= loaded.lastDate, `${days} days ends ${list.lastDate}`);
+    }
   }
-  // 9:00 AM PST on November 30: there is no February 30.
-  assert.equal(rangesFrom(Date.UTC(2026, 10, 30, 17, 0), 30, PACIFIC).calendar.lastDate, '2027-02-28');
-});
-
-test('the list keeps its own range beside the calendar', () => {
-  assert.deepEqual(rangesFrom(lateOnDecember10, 30, PACIFIC).list, { firstDate: '2026-12-10', lastDate: '2027-01-08' });
-});
-
-test('tides are loaded once, for whichever of the list and the calendar reaches further', () => {
-  const loadedThrough = (days) => rangesFrom(lateOnDecember10, days, PACIFIC).load;
-  assert.deepEqual(loadedThrough(30), { firstDate: '2026-12-10', lastDate: '2027-03-10' });
-  // 90 days ends on March 9, a day short of the calendar's three months.
-  assert.deepEqual(loadedThrough(90), { firstDate: '2026-12-10', lastDate: '2027-03-10' });
-  assert.deepEqual(loadedThrough(180), { firstDate: '2026-12-10', lastDate: '2027-06-07' });
-  assert.deepEqual(loadedThrough(360), { firstDate: '2026-12-10', lastDate: '2027-12-04' });
 });

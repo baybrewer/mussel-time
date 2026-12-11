@@ -72,9 +72,13 @@ export function sampleCurve(events, startMs, endMs, stepMs) {
     .filter((point) => point.heightFt !== null);
 }
 
-export function formatHeight(heightFt) {
+export function formatFeet(heightFt) {
   const tenths = Math.round(heightFt * 10);
   // A plain hyphen sits tight against the digits; the typographic minus left a gap that read as a dash.
   const sign = tenths < 0 ? '-' : '';
-  return `${sign}${(Math.abs(tenths) / 10).toFixed(1)} ft`;
+  return `${sign}${(Math.abs(tenths) / 10).toFixed(1)}`;
+}
+
+export function formatHeight(heightFt) {
+  return `${formatFeet(heightFt)} ft`;
 }

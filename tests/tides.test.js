@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { formatHeight, heightAt, parsePredictions, sampleCurve } from '../src/domain/tides.js';
+import { formatFeet, formatHeight, heightAt, parsePredictions, sampleCurve } from '../src/domain/tides.js';
 import { loadNoaaFixture } from './fixtures.js';
 
 test('NOAA predictions become events with a UTC instant, a height in feet and a type', () => {
@@ -124,4 +124,11 @@ test('the curve includes each high and low at its own instant, so its turning po
   const points = sampleCurve(events, 0, 180 * 60000, 60 * 60000);
   assert.deepEqual(points.map((point) => point.instantMs / 60000), [0, 60, 100, 120, 180]);
   assert.equal(points[2].heightFt, -1.4);
+});
+
+test('feet alone are written to one decimal with a plain hyphen for a minus tide', () => {
+  assert.equal(formatFeet(-1.402), '-1.4');
+  assert.equal(formatFeet(-1.012), '-1.0');
+  assert.equal(formatFeet(-1.96), '-2.0');
+  assert.equal(formatFeet(-0.04), '0.0');
 });

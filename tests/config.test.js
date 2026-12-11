@@ -53,3 +53,10 @@ test('California rules carry the thresholds, window offsets, closure and sources
     ],
   );
 });
+
+test('California rules link to the official fishing licence page', () => {
+  assert.deepEqual(rulesFor('california').licenceLink, {
+    label: 'Fishing licence',
+    url: 'https://wildlife.ca.gov/Licensing/Fishing',
+  });
+});

@@ -12,47 +12,58 @@
 <body>
   <div class="page">
     <header class="masthead">
-      <h1 class="masthead__name">Mussel Time</h1>
-      <p class="masthead__lede">Pick how far ahead to look, then tap a tide to see its curve.</p>
+      <h1 class="masthead__name">Here We Go a 'Musseling.</h1>
+      <p class="masthead__lede">Please check local tides and warnings before entering the musseling area.</p>
     </header>
 
     <main>
-      <form class="controls" aria-label="What to show">
-        <div class="field">
-          <label class="field__label" for="location-select">Location</label>
+      <section class="location-section" id="location-section" aria-labelledby="location-heading">
+        <div class="location__details">
+          <h2 class="section-heading" id="location-heading"><label for="location-select">Location</label></h2>
           <select class="field__select" id="location-select" name="loc"></select>
+          <ul class="location__links">
+            <li><a id="licence-link" target="_blank" rel="noopener"></a></li>
+            <li><a id="warnings-link" href="#warnings">Warnings and rules</a></li>
+          </ul>
+          <p class="callout callout--caution" id="location-notice" role="status" hidden></p>
+          <p class="load-status" id="load-status" role="status" tabindex="-1">Loading tide predictions from NOAA…</p>
+          <p class="callout callout--note" id="saved-copy-note" role="status" hidden></p>
+          <div class="callout callout--error" id="load-error" role="alert" hidden>
+            <p id="load-error-message"></p>
+            <button type="button" class="button" id="retry-button">Retry</button>
+          </div>
         </div>
-        <fieldset class="field field--range">
-          <legend class="field__label">Look ahead</legend>
-          <div class="range-choices" id="range-choices"></div>
-        </fieldset>
-      </form>
-
-      <p class="callout callout--caution" id="location-notice" role="status" hidden></p>
-
-      <section class="outlook" aria-label="Outlook">
-        <p class="outlook__summary" id="summary" role="status" tabindex="-1">Loading tide predictions from NOAA…</p>
-        <p class="outlook__after-dark" id="after-dark"></p>
-        <p class="callout callout--note" id="saved-copy-note" role="status" hidden></p>
-        <div class="callout callout--error" id="load-error" role="alert" hidden>
-          <p id="load-error-message"></p>
-          <button type="button" class="button" id="retry-button">Retry</button>
+        <div class="location__map">
+          <iframe class="location__map-frame" id="location-map" loading="lazy" title="Map"></iframe>
+          <a class="location__map-link" id="map-link" target="_blank" rel="noopener">Open in Maps</a>
         </div>
       </section>
 
-      <div class="layout" id="layout">
-        <aside class="callout callout--caution rules" aria-label="Rules and closures">
-          <p id="rules-text"></p>
-          <ul class="rules__links" id="rules-links"></ul>
-        </aside>
+      <section class="calendar-section" id="calendar-section" aria-labelledby="calendar-heading" hidden>
+        <h2 class="section-heading" id="calendar-heading">Calendar</h2>
+        <div class="calendar-key" id="calendar-key"></div>
+        <p class="tiers-note calendar-note" id="calendar-note"></p>
+        <div class="calendar-pager" role="group" aria-label="Months shown">
+          <button type="button" class="calendar-pager__step" id="calendar-earlier">
+            <span aria-hidden="true">&larr;</span> Earlier
+          </button>
+          <p class="calendar-pager__label" id="calendar-range-label" aria-live="polite"></p>
+          <button type="button" class="calendar-pager__step" id="calendar-later">
+            Later <span aria-hidden="true">&rarr;</span>
+          </button>
+        </div>
+        <div class="calendar-months" id="calendar-months"></div>
+        <p class="empty-state" id="calendar-empty" role="status" hidden></p>
+      </section>
 
-        <section class="chart-section" id="chart-section" aria-labelledby="chart-heading" hidden>
-          <h2 class="section-heading" id="chart-heading">Tide</h2>
+      <section class="chart-section" id="chart-section" aria-labelledby="chart-heading" hidden>
+        <h2 class="section-heading" id="chart-heading">Tide</h2>
+        <div class="tide-layout">
           <figure class="tide-figure">
             <div class="chart-host" id="chart-host"></div>
             <ul class="legend" aria-hidden="true">
               <li><span class="legend__swatch legend__swatch--night"></span>Night</li>
-              <li><span class="legend__swatch legend__swatch--window"></span>Gathering window</li>
+              <li id="legend-window"><span class="legend__swatch legend__swatch--window"></span>Gathering window</li>
               <li><span class="legend__swatch legend__swatch--threshold"></span><span id="legend-threshold"></span></li>
             </ul>
             <figcaption class="tide-figure__caption" id="chart-caption" aria-live="polite"></figcaption>
@@ -68,27 +79,29 @@
             </thead>
             <tbody id="day-table-body"></tbody>
           </table>
-        </section>
+        </div>
+      </section>
 
-        <section class="windows-section" id="windows-section" aria-labelledby="windows-heading" hidden>
-          <h2 class="section-heading" id="windows-heading">Low-tide windows</h2>
-          <p class="tiers-note" id="tiers-note"></p>
-          <div class="view-switch" role="group" aria-label="Show the windows as">
-            <button type="button" class="view-switch__choice" id="view-list" aria-pressed="true">List</button>
-            <button type="button" class="view-switch__choice" id="view-calendar" aria-pressed="false">Calendar</button>
-          </div>
-          <div id="list-view">
-            <p class="empty-state" id="empty-state" hidden></p>
-            <div id="window-groups"></div>
-          </div>
-          <div id="calendar-view" hidden>
-            <ul class="calendar-legend" id="calendar-legend" aria-label="What the marks mean"></ul>
-            <p class="tiers-note" id="calendar-note"></p>
-            <p class="empty-state" id="calendar-empty" hidden></p>
-            <div class="calendar-months" id="calendar-months"></div>
-          </div>
-        </section>
-      </div>
+      <section class="windows-section" id="windows-section" aria-labelledby="windows-heading" hidden>
+        <h2 class="section-heading" id="windows-heading">Low-tide windows</h2>
+        <fieldset class="field field--range">
+          <legend class="field__label">Look ahead</legend>
+          <div class="range-choices" id="range-choices"></div>
+        </fieldset>
+        <p class="outlook__summary" id="summary" role="status"></p>
+        <p class="outlook__after-dark" id="after-dark"></p>
+        <p class="tiers-note" id="tiers-note"></p>
+        <p class="empty-state" id="empty-state" hidden></p>
+        <div id="window-groups"></div>
+      </section>
+
+      <section class="warnings" id="warnings" aria-labelledby="warnings-heading">
+        <h2 class="section-heading" id="warnings-heading">Warnings and rules</h2>
+        <div class="callout callout--caution rules">
+          <p id="rules-text"></p>
+          <ul class="rules__links" id="rules-links"></ul>
+        </div>
+      </section>
     </main>
 
     <footer class="colophon">

@@ -1,6 +1,14 @@
 import { sunTimes } from '../domain/sun.js';
 import { formatHeight, sampleCurve } from '../domain/tides.js';
-import { addDays, formatDate, formatHour, formatTime, localDateOf, startOfLocalDay } from '../domain/time.js';
+import {
+  addDays,
+  formatClockTime,
+  formatDate,
+  formatHour,
+  formatTime,
+  localDateOf,
+  startOfLocalDay,
+} from '../domain/time.js';
 
 const MINUTE_MS = 60000;
 const HOUR_MS = 60 * MINUTE_MS;
@@ -41,19 +49,53 @@ export function describeChart({ dayView, window, location }) {
   );
 }
 
+// The plot is one day at one place, so its labels leave the zone name to the caption and the table.
+export function lowLabelText(window, timeZone) {
+  return `Low: ${formatHeight(window.heightFt)} @ ${formatClockTime(window.lowMs, timeZone)}`;
+}
+
+export function sunLabelTexts(dayView, timeZone) {
+  return {
+    sunrise: `Sunrise ${formatClockTime(dayView.sunriseMs, timeZone)}`,
+    sunset: `Sunset ${formatClockTime(dayView.sunsetMs, timeZone)}`,
+  };
+}
+
+// Label widths are measured in the browser, since the font differs from one phone to the next.
+export function fitLabel({ preferredLeft, width, minX, maxX }) {
+  return Math.max(minX, Math.min(preferredLeft, maxX - width));
+}
+
+// Sunrise reads leftwards from its line and sunset rightwards, so on a short
+// winter day on a phone the two never meet in the middle.
+export function placeSunLabels({ sunriseX, sunsetX, sunriseWidth, sunsetWidth, minX, maxX, gap }) {
+  const wantedSunriseLeft = fitLabel({ preferredLeft: sunriseX - gap - sunriseWidth, width: sunriseWidth, minX, maxX });
+  const wantedSunsetLeft = fitLabel({ preferredLeft: sunsetX + gap, width: sunsetWidth, minX, maxX });
+  // Whichever label an edge has pushed inwards, the other gives way.
+  const sunriseLeft = Math.max(minX, Math.min(wantedSunriseLeft, wantedSunsetLeft - gap - sunriseWidth));
+  const sunsetLeft = Math.min(maxX - sunsetWidth, Math.max(wantedSunsetLeft, sunriseLeft + sunriseWidth + gap));
+  return { sunriseLeft, sunsetLeft };
+}
+
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 const CHART_HEIGHT_PX = 300;
 const MIN_CHART_WIDTH_PX = 280;
-const PLOT_MARGIN_PX = { top: 30, right: 10, bottom: 32, left: 70 };
+const PLOT_MARGIN_PX = { top: 36, right: 10, bottom: 32, left: 70 };
 // The height axis always spans at least this much, so one day's curve can be
 // compared with another's by eye instead of each day stretching to fit.
 const MIN_HEIGHT_AXIS_FT = { low: -2.5, high: 7 };
 // Room kept under the day's lowest water for the low-tide label.
-const ROOM_BELOW_CURVE_FT = 1.2;
+const ROOM_BELOW_CURVE_FT = 1.5;
 const ROOM_ABOVE_CURVE_FT = 0.5;
 const HEIGHT_TICK_STEP_FT = 2;
 const HOUR_TICK_STEP = 6;
 const EDGE_LABEL_ZONE = 0.15;
+const SUN_LABEL_BASELINE_ABOVE_PLOT_PX = 12;
+const SUN_LABEL_GAP_PX = 6;
+// The halo round the label text is drawn outside the measured width.
+const LABEL_EDGE_ROOM_PX = 3;
+const LOW_LABEL_BASELINE_BELOW_LOW_PX = 29;
+const LOW_LABEL_ROOM_ABOVE_AXIS_PX = 7;
 
 function svgElement(name, attributes = {}, textContent = null) {
   const element = document.createElementNS(SVG_NAMESPACE, name);
@@ -108,7 +150,8 @@ export function renderChart(host, { dayView, window, timeZone, thresholdFt, widt
     band(dayView.dayStartMs, dayView.sunriseMs, 'chart__night'),
     band(dayView.sunsetMs, dayView.dayEndMs, 'chart__night'),
   );
-  if (window) svg.append(band(window.startMs, window.endMs, 'chart__window'));
+  // A closed day has a low worth showing but no time anyone may gather in.
+  if (window && !window.closure) svg.append(band(window.startMs, window.endMs, 'chart__window'));
 
   for (
     let tickFt = Math.ceil(lowestFt / HEIGHT_TICK_STEP_FT) * HEIGHT_TICK_STEP_FT;
@@ -140,18 +183,19 @@ export function renderChart(host, { dayView, window, timeZone, thresholdFt, widt
     );
   }
 
-  for (const [instantMs, label] of [
-    [dayView.sunriseMs, 'Sunrise'],
-    [dayView.sunsetMs, 'Sunset'],
-  ]) {
-    svg.append(
-      svgElement(
-        'text',
-        { class: 'chart__axis-label', x: xAt(instantMs), y: plot.top - 10, 'text-anchor': anchorNearEdges(fractionOfDay(instantMs)) },
-        label,
-      ),
-    );
-  }
+  // Each sun line runs from just under its label down to the time axis.
+  const sunLine = (instantMs, className) =>
+    svgElement('line', {
+      class: className,
+      x1: xAt(instantMs).toFixed(1),
+      x2: xAt(instantMs).toFixed(1),
+      y1: plot.top - SUN_LABEL_BASELINE_ABOVE_PLOT_PX + 5,
+      y2: plot.bottom,
+    });
+  svg.append(
+    sunLine(dayView.sunriseMs, 'chart__sun-line'),
+    sunLine(dayView.sunsetMs, 'chart__sun-line chart__sun-line--sunset'),
+  );
 
   const curvePath = dayView.curvePoints
     .map((point, index) => `${index === 0 ? 'M' : 'L'}${xAt(point.instantMs).toFixed(1)} ${yAt(point.heightFt).toFixed(1)}`)
@@ -179,20 +223,55 @@ export function renderChart(host, { dayView, window, timeZone, thresholdFt, widt
   // whatever the curve's real length is at this width.
   if (firstPoint) svg.append(svgElement('path', { class: 'chart__curve', d: curvePath, pathLength: 1 }));
 
+  const sunTexts = sunLabelTexts(dayView, timeZone);
+  const sunLabelY = plot.top - SUN_LABEL_BASELINE_ABOVE_PLOT_PX;
+  const sunriseLabel = svgElement('text', { class: 'chart__sun-label', y: sunLabelY }, sunTexts.sunrise);
+  const sunsetLabel = svgElement('text', { class: 'chart__sun-label chart__sun-label--sunset', y: sunLabelY }, sunTexts.sunset);
+  svg.append(sunriseLabel, sunsetLabel);
+
+  let lowLabel = null;
   if (window) {
-    const lowX = xAt(window.lowMs);
     const lowY = yAt(window.heightFt);
+    lowLabel = svgElement(
+      'text',
+      {
+        class: 'chart__low-label',
+        y: Math.min(lowY + LOW_LABEL_BASELINE_BELOW_LOW_PX, plot.bottom - LOW_LABEL_ROOM_ABOVE_AXIS_PX).toFixed(1),
+      },
+      lowLabelText(window, timeZone),
+    );
     svg.append(
-      svgElement('circle', { class: 'chart__low-marker', cx: lowX.toFixed(1), cy: lowY.toFixed(1), r: 6 }),
-      svgElement(
-        'text',
-        { class: 'chart__low-label', x: lowX.toFixed(1), y: (lowY + 23).toFixed(1), 'text-anchor': anchorNearEdges(fractionOfDay(window.lowMs)) },
-        `Low: ${formatHeight(window.heightFt)}`,
-      ),
+      svgElement('circle', { class: 'chart__low-marker', cx: xAt(window.lowMs).toFixed(1), cy: lowY.toFixed(1), r: 6 }),
+      lowLabel,
     );
   }
 
   host.replaceChildren(svg);
+
+  // Text can only be measured once it is on the page, so the labels that must
+  // not be clipped or collide are placed after the drawing is attached.
+  const drawing = { minX: LABEL_EDGE_ROOM_PX, maxX: width - LABEL_EDGE_ROOM_PX };
+  const sunLabelLefts = placeSunLabels({
+    sunriseX: xAt(dayView.sunriseMs),
+    sunsetX: xAt(dayView.sunsetMs),
+    sunriseWidth: sunriseLabel.getComputedTextLength(),
+    sunsetWidth: sunsetLabel.getComputedTextLength(),
+    gap: SUN_LABEL_GAP_PX,
+    ...drawing,
+  });
+  sunriseLabel.setAttribute('x', sunLabelLefts.sunriseLeft.toFixed(1));
+  sunsetLabel.setAttribute('x', sunLabelLefts.sunsetLeft.toFixed(1));
+  if (lowLabel) {
+    const lowLabelWidth = lowLabel.getComputedTextLength();
+    const lowLabelLeft = fitLabel({
+      preferredLeft: xAt(window.lowMs) - lowLabelWidth / 2,
+      width: lowLabelWidth,
+      ...drawing,
+      // An early-morning low would otherwise push its label over the height axis.
+      minX: plot.left,
+    });
+    lowLabel.setAttribute('x', lowLabelLeft.toFixed(1));
+  }
 }
 
 export function renderDayTable(tableBody, rows) {

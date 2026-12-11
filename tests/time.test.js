@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   addDays,
   addMonths,
+  formatClockTime,
   formatDate,
   formatHour,
   formatMonth,
@@ -20,6 +21,13 @@ test('a time on 2027-03-13 shows PST and one after the change on 2027-03-14 show
   assert.equal(formatTime(Date.UTC(2027, 2, 14, 9, 59), PACIFIC), '1:59 AM PST');
   assert.equal(formatTime(Date.UTC(2027, 2, 14, 10, 0), PACIFIC), '3:00 AM PDT');
   assert.equal(formatTime(Date.UTC(2027, 2, 14, 20, 0), PACIFIC), '1:00 PM PDT');
+});
+
+test('a clock time reads hour, minutes and AM or PM at the location, with no zone name', () => {
+  assert.equal(formatClockTime(Date.UTC(2026, 11, 26, 22, 47), PACIFIC), '2:47 PM');
+  assert.equal(formatClockTime(Date.UTC(2026, 11, 26, 15, 21), PACIFIC), '7:21 AM');
+  assert.equal(formatClockTime(Date.UTC(2027, 2, 14, 10, 0), PACIFIC), '3:00 AM');
+  assert.equal(formatClockTime(Date.UTC(2026, 11, 26, 8, 5), PACIFIC), '12:05 AM');
 });
 
 test('a date is the calendar date at the location, not in UTC', () => {
