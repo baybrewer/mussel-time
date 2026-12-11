@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Daylight low tides that suit recreational mussel gathering at Pillar Point, California, from NOAA tide predictions.">
+  <title>Mussel Time: low tides for mussel gathering at Pillar Point</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1 9c3-7 11-7 14 0-3 5-11 5-14 0z' fill='%230a5361'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="page">
+    <header class="masthead">
+      <h1 class="masthead__name">Mussel Time</h1>
+      <p class="masthead__lede">Pick how far ahead to look, then tap a tide to see its curve.</p>
+    </header>
+
+    <main>
+      <form class="controls" aria-label="What to show">
+        <div class="field">
+          <label class="field__label" for="location-select">Location</label>
+          <select class="field__select" id="location-select" name="loc"></select>
+        </div>
+        <fieldset class="field field--range">
+          <legend class="field__label">Look ahead</legend>
+          <div class="range-choices" id="range-choices"></div>
+        </fieldset>
+      </form>
+
+      <p class="callout callout--caution" id="location-notice" role="status" hidden></p>
+
+      <section class="outlook" aria-label="Outlook">
+        <p class="outlook__summary" id="summary" role="status" tabindex="-1">Loading tide predictions from NOAA…</p>
+        <p class="outlook__after-dark" id="after-dark"></p>
+        <p class="callout callout--note" id="saved-copy-note" role="status" hidden></p>
+        <div class="callout callout--error" id="load-error" role="alert" hidden>
+          <p id="load-error-message"></p>
+          <button type="button" class="button" id="retry-button">Retry</button>
+        </div>
+      </section>
+
+      <div class="layout">
+        <aside class="callout callout--caution rules" aria-label="Rules and closures">
+          <p id="rules-text"></p>
+          <ul class="rules__links" id="rules-links"></ul>
+        </aside>
+
+        <section class="chart-section" id="chart-section" aria-labelledby="chart-heading" hidden>
+          <h2 class="section-heading" id="chart-heading">Tide</h2>
+          <figure class="tide-figure">
+            <div class="chart-host" id="chart-host"></div>
+            <ul class="legend" aria-hidden="true">
+              <li><span class="legend__swatch legend__swatch--night"></span>Night</li>
+              <li><span class="legend__swatch legend__swatch--window"></span>Gathering window</li>
+              <li><span class="legend__swatch legend__swatch--threshold"></span><span id="legend-threshold"></span></li>
+            </ul>
+            <figcaption class="tide-figure__caption" id="chart-caption" aria-live="polite"></figcaption>
+          </figure>
+          <table class="day-table">
+            <caption class="day-table__caption">Highs and lows that day</caption>
+            <thead>
+              <tr>
+                <th scope="col">Tide</th>
+                <th scope="col" class="numeric">Time</th>
+                <th scope="col" class="numeric">Height</th>
+              </tr>
+            </thead>
+            <tbody id="day-table-body"></tbody>
+          </table>
+        </section>
+
+        <section class="windows-section" id="windows-section" aria-labelledby="windows-heading" hidden>
+          <h2 class="section-heading" id="windows-heading">Low-tide windows</h2>
+          <p class="tiers-note" id="tiers-note"></p>
+          <p class="empty-state" id="empty-state" hidden></p>
+          <div id="window-groups"></div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="colophon">
+      <p>Tide times are NOAA predictions, not observations. Swell, wind and pressure change the real water level. Never turn your back on the ocean.</p>
+    </footer>
+  </div>
+
+  <noscript>
+    <p class="callout callout--error">This page needs JavaScript to fetch tide predictions from NOAA.</p>
+  </noscript>
+
+  <template id="window-card-template">
+    <li class="window-card">
+      <button type="button" class="window-card__select" aria-pressed="false">
+        <span class="window-card__head">
+          <span class="window-card__date"></span>
+          <span class="tier-badge"></span>
+        </span>
+        <span class="window-card__low"></span>
+        <span class="window-card__span"></span>
+        <span class="window-card__sun"></span>
+      </button>
+      <p class="window-card__closure" hidden></p>
+    </li>
+  </template>
+
+  <script type="module">
+    import { startApp } from './src/ui/app.js';
+
+    startApp();
+  </script>
+</body>
+</html>

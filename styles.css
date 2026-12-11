@@ -1,0 +1,758 @@
+/* Palette taken from the reef at a minus tide: fog, the pearly inside of a
+   mussel shell, its blue-black outside, deep channel water, and the orange of
+   an ochre sea star. */
+:root {
+  --fog: #e6ecec;
+  --nacre: #f6f9f8;
+  --shell: #16202a;
+  --shell-soft: #40505b;
+  --tide: #0a5361;
+  --star: #9c4208;
+  --on-star: #ffffff;
+  --line: #6f858c;
+  --caution-tint: #f1e4b5;
+  --caution-edge: #7a5b00;
+  --error-tint: #f7dad3;
+  --error-edge: #9b2c1a;
+  --note-tint: #d5e7e9;
+  --selected-tint: #d9eaec;
+  --hatch: #d3dbdd;
+  --chart-day: #fbf7e6;
+  --chart-night: #c3ced6;
+  --chart-water: rgb(10 83 97 / 0.24);
+  --chart-window: rgb(156 66 8 / 0.16);
+
+  --font-reading: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --font-table: "Avenir Next Condensed", "Arial Narrow", "Roboto Condensed", "Helvetica Neue", Arial, sans-serif;
+
+  --step-0: 1.0625rem;
+  --step-1: 1.25rem;
+  --step-2: 1.5rem;
+  --step-3: 2rem;
+  --control-height: 3rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fog: #0b151c;
+    --nacre: #12212b;
+    --shell: #e7eef0;
+    --shell-soft: #afc0c9;
+    --tide: #7ed0da;
+    --star: #f3a965;
+    --on-star: #1b1206;
+    --line: #5f7b89;
+    --caution-tint: #37300f;
+    --caution-edge: #e0bd4f;
+    --error-tint: #3f1b15;
+    --error-edge: #f2a090;
+    --note-tint: #143640;
+    --selected-tint: #17363f;
+    --hatch: #1d2f3a;
+    --chart-day: #1b323e;
+    --chart-night: #070e13;
+    --chart-water: rgb(126 208 218 / 0.26);
+    --chart-window: rgb(243 169 101 / 0.2);
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--fog);
+  color: var(--shell);
+  font-family: var(--font-reading);
+  font-size: var(--step-0);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+p,
+ul,
+figure,
+fieldset,
+h1,
+h2,
+h3 {
+  margin: 0;
+  padding: 0;
+}
+
+ul {
+  list-style: none;
+}
+
+a {
+  color: var(--tide);
+  text-decoration-thickness: 0.09em;
+  text-underline-offset: 0.18em;
+}
+
+a:hover {
+  text-decoration-thickness: 0.16em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--tide);
+  outline-offset: 3px;
+}
+
+.page {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+}
+
+/* Masthead */
+
+.masthead {
+  padding-bottom: 1.25rem;
+  border-bottom: 3px solid var(--shell);
+}
+
+.masthead__name {
+  font-family: var(--font-table);
+  font-stretch: condensed;
+  font-weight: 700;
+  font-size: clamp(3rem, 13vw, 6rem);
+  line-height: 0.92;
+  letter-spacing: -0.015em;
+}
+
+.masthead__lede {
+  margin-top: 0.75rem;
+  max-width: 34rem;
+  font-size: var(--step-1);
+  line-height: 1.4;
+}
+
+/* Controls */
+
+.controls {
+  display: grid;
+  gap: 1rem 1.5rem;
+  margin-top: 1.5rem;
+}
+
+.field {
+  min-width: 0;
+  border: 0;
+}
+
+.field__label {
+  display: block;
+  padding: 0;
+  margin-bottom: 0.35rem;
+  font-family: var(--font-table);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.field__select {
+  appearance: none;
+  width: 100%;
+  min-height: var(--control-height);
+  padding: 0 2.75rem 0 0.9rem;
+  border: 2px solid var(--shell);
+  border-radius: 6px;
+  background-color: var(--nacre);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--shell) 50%),
+    linear-gradient(135deg, var(--shell) 50%, transparent 50%);
+  background-position:
+    right 1.15rem center,
+    right 0.75rem center;
+  background-size:
+    0.4rem 0.4rem,
+    0.4rem 0.4rem;
+  background-repeat: no-repeat;
+  color: var(--shell);
+  font-family: var(--font-table);
+  font-size: var(--step-1);
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.range-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.range-choice {
+  position: relative;
+  display: block;
+}
+
+/* The radio stays in the page (not display: none) so it keeps keyboard focus
+   and arrow-key movement; the label text is what the person sees and taps. */
+.range-choice input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.range-choice span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control-height);
+  padding: 0 0.5rem;
+  border: 2px solid var(--shell);
+  border-radius: 6px;
+  background: var(--nacre);
+  font-family: var(--font-table);
+  font-size: var(--step-1);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.range-choice input:checked + span {
+  background: var(--shell);
+  color: var(--fog);
+  box-shadow: inset 0 -5px 0 var(--star);
+}
+
+.range-choice input:focus-visible + span {
+  outline: 3px solid var(--tide);
+  outline-offset: 3px;
+}
+
+/* Buttons */
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.button {
+  min-height: var(--control-height);
+  padding: 0 1.5rem;
+  border: 2px solid var(--shell);
+  border-radius: 6px;
+  background: var(--shell);
+  color: var(--fog);
+  font-family: var(--font-table);
+  font-size: var(--step-1);
+  font-weight: 700;
+}
+
+.button:hover {
+  background: var(--tide);
+  border-color: var(--tide);
+}
+
+/* Callouts */
+
+.callout {
+  padding: 0.9rem 1rem;
+  border-left: 6px solid var(--shell);
+  border-radius: 0 6px 6px 0;
+  color: var(--shell);
+}
+
+.callout--caution {
+  background: var(--caution-tint);
+  border-left-color: var(--caution-edge);
+}
+
+.callout--error {
+  background: var(--error-tint);
+  border-left-color: var(--error-edge);
+}
+
+.callout--error .button {
+  margin-top: 0.75rem;
+}
+
+.callout--note {
+  background: var(--note-tint);
+  border-left-color: var(--tide);
+}
+
+#location-notice {
+  margin-top: 1rem;
+}
+
+/* Outlook */
+
+.outlook {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 1.75rem;
+}
+
+.outlook__summary {
+  max-width: 44rem;
+  font-size: clamp(1.4rem, 4.6vw, 2.1rem);
+  line-height: 1.25;
+}
+
+.outlook__summary:focus-visible {
+  outline-offset: 6px;
+}
+
+.outlook__after-dark {
+  color: var(--shell-soft);
+}
+
+.outlook__after-dark:empty {
+  display: none;
+}
+
+/* Layout of rules, chart and list */
+
+.layout {
+  display: grid;
+  gap: 1.75rem;
+  margin-top: 1.5rem;
+}
+
+.rules__links {
+  display: grid;
+  gap: 0.25rem;
+  margin-top: 0.6rem;
+}
+
+.rules__links a {
+  display: inline-block;
+  padding: 0.6rem 0;
+  font-weight: 600;
+}
+
+.section-heading {
+  margin-bottom: 0.75rem;
+  font-family: var(--font-table);
+  font-stretch: condensed;
+  font-size: var(--step-3);
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+/* Chart */
+
+.chart-section {
+  min-width: 0;
+}
+
+.tide-figure {
+  padding: 0.75rem;
+  border: 2px solid var(--shell);
+  border-radius: 6px;
+  background: var(--nacre);
+}
+
+.chart-host {
+  min-height: 300px;
+  overflow: hidden;
+}
+
+.chart {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.chart__day {
+  fill: var(--chart-day);
+}
+
+.chart__night {
+  fill: var(--chart-night);
+}
+
+.chart__window {
+  fill: var(--chart-window);
+  stroke: var(--star);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+
+.chart__grid {
+  stroke: var(--line);
+  stroke-width: 1;
+  opacity: 0.6;
+}
+
+.chart__tick {
+  stroke: var(--shell-soft);
+  stroke-width: 1.5;
+}
+
+.chart__axis-label {
+  fill: var(--shell-soft);
+  font-family: var(--font-table);
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.chart__water {
+  fill: var(--chart-water);
+}
+
+.chart__curve {
+  fill: none;
+  stroke: var(--tide);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.chart__threshold {
+  stroke: var(--star);
+  stroke-width: 2;
+  stroke-dasharray: 9 5;
+}
+
+.chart__low-label {
+  fill: var(--shell);
+  font-family: var(--font-table);
+  font-size: 16px;
+  font-weight: 700;
+  paint-order: stroke;
+  stroke: var(--chart-day);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+.chart__low-marker {
+  fill: var(--star);
+  stroke: var(--nacre);
+  stroke-width: 2.5;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .chart--animate .chart__curve {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: draw-curve 1100ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  }
+
+  .chart--animate .chart__water {
+    animation: appear 900ms ease-out 200ms both;
+  }
+
+  .chart--animate .chart__low-marker,
+  .chart--animate .chart__low-label {
+    animation: appear 300ms ease-out 950ms both;
+  }
+}
+
+@keyframes draw-curve {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin-top: 0.6rem;
+  font-family: var(--font-table);
+  font-size: 1rem;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.legend__swatch {
+  flex: none;
+  width: 1.5rem;
+  height: 0.9rem;
+}
+
+.legend__swatch--night {
+  background: var(--chart-night);
+  border: 1px solid var(--line);
+}
+
+.legend__swatch--window {
+  background: var(--chart-window);
+  border: 1.5px dashed var(--star);
+}
+
+.legend__swatch--threshold {
+  height: 0;
+  border-top: 2px dashed var(--star);
+}
+
+.tide-figure__caption {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+}
+
+.day-table {
+  width: 100%;
+  margin-top: 1rem;
+  border-collapse: collapse;
+  font-family: var(--font-table);
+  font-size: var(--step-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.day-table__caption {
+  padding-bottom: 0.35rem;
+  font-family: var(--font-reading);
+  font-size: var(--step-0);
+  text-align: left;
+  color: var(--shell-soft);
+}
+
+.day-table th,
+.day-table td {
+  padding: 0.5rem 0.25rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  font-weight: 500;
+}
+
+.day-table thead th {
+  border-bottom: 2px solid var(--shell);
+  font-weight: 700;
+}
+
+.day-table .numeric {
+  text-align: right;
+}
+
+/* Window list */
+
+.windows-section {
+  min-width: 0;
+}
+
+.tiers-note {
+  margin-bottom: 1.25rem;
+  max-width: 40rem;
+  color: var(--shell-soft);
+}
+
+.empty-state {
+  padding: 1.25rem 1rem;
+  border: 2px dashed var(--line);
+  border-radius: 6px;
+}
+
+.month-group + .month-group {
+  margin-top: 1.5rem;
+}
+
+.month-group__name {
+  padding-bottom: 0.3rem;
+  border-bottom: 2px solid var(--shell);
+  font-family: var(--font-table);
+  font-size: var(--step-1);
+  font-weight: 700;
+}
+
+.window-list {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+}
+
+.window-card__select {
+  display: grid;
+  gap: 0.15rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.8rem 1rem 0.9rem;
+  border: 2px solid var(--line);
+  border-left: 6px solid var(--tide);
+  border-radius: 4px;
+  background: var(--nacre);
+  text-align: left;
+  font-family: var(--font-table);
+  font-size: var(--step-0);
+  line-height: 1.4;
+}
+
+.window-card__select:hover {
+  border-color: var(--shell);
+  border-left-color: var(--tide);
+}
+
+.window-card__select[aria-pressed="true"] {
+  border-color: var(--shell);
+  border-left-width: 12px;
+  border-left-color: var(--tide);
+  background: var(--selected-tint);
+  box-shadow: 0 0 0 1px var(--shell);
+}
+
+.window-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+}
+
+.window-card__date {
+  font-size: var(--step-2);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.window-card__select[aria-pressed="true"] .window-card__date::after {
+  content: "on the chart";
+  /* inline-block keeps a closed card's strike-through off this note */
+  display: inline-block;
+  margin-left: 0.6rem;
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--shell-soft);
+}
+
+.window-card__low {
+  font-size: var(--step-1);
+  font-weight: 600;
+}
+
+.window-card__sun {
+  color: var(--shell-soft);
+}
+
+/* Best is a filled badge and Good an outlined one, so the two differ in shape
+   as well as colour and wording. */
+.tier-badge {
+  padding: 0.1rem 0.7rem;
+  border: 2px solid var(--star);
+  border-radius: 999px;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--star);
+}
+
+.tier-badge--best {
+  background: var(--star);
+  color: var(--on-star);
+}
+
+.window-card--closed .window-card__select {
+  border-style: dashed;
+  border-left-style: solid;
+  border-left-color: var(--shell-soft);
+  background: repeating-linear-gradient(135deg, var(--nacre) 0 9px, var(--hatch) 9px 11px);
+  color: var(--shell-soft);
+}
+
+.window-card--closed .window-card__date {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+
+.window-card--closed .tier-badge {
+  border-color: var(--shell-soft);
+  background: var(--nacre);
+  color: var(--shell-soft);
+}
+
+.window-card__closure {
+  padding: 0.6rem 1rem;
+  border-left: 6px solid var(--caution-edge);
+  background: var(--caution-tint);
+  font-family: var(--font-table);
+  font-weight: 700;
+}
+
+.window-card__closure a {
+  display: inline-block;
+  padding: 0.6rem 0;
+}
+
+/* Colophon */
+
+.colophon {
+  margin-top: 3rem;
+  padding-top: 1rem;
+  border-top: 3px solid var(--shell);
+  max-width: 44rem;
+  color: var(--shell-soft);
+}
+
+noscript .callout {
+  max-width: 72rem;
+  margin: 0 auto 2rem;
+}
+
+/* Wider screens: controls on one row; the chart stays beside the list so a
+   tap on a tide shows its curve without scrolling. */
+
+@media (min-width: 40rem) {
+  .page {
+    padding: 2.5rem 2rem 4rem;
+  }
+
+  .controls {
+    grid-template-columns: minmax(14rem, 22rem) minmax(20rem, 28rem);
+    align-items: end;
+  }
+
+  .range-choices {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 62rem) {
+  .layout {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      "chart rules"
+      "chart list";
+    column-gap: 2.5rem;
+  }
+
+  .rules {
+    grid-area: rules;
+  }
+
+  .chart-section {
+    grid-area: chart;
+    align-self: start;
+  }
+
+  .windows-section {
+    grid-area: list;
+  }
+}
+
+@media (min-width: 62rem) and (min-height: 56rem) {
+  .chart-section {
+    position: sticky;
+    top: 1rem;
+  }
+}
